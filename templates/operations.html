@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .ops-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
+  .ops-card { min-height:135px; text-decoration:none; color:#17202a; }
+  .ops-card h3 { color:#0b4f91; margin-bottom:8px; }
+  .ops-card p { margin:0; color:#667085; font-size:14px; line-height:1.45; }
+  .tools { display:flex; flex-wrap:wrap; gap:6px; }
+  .tools .button, .tools button { width:auto; padding:7px 9px; font-size:12px; }
+  .ops-table { width:100%; min-width:980px; table-layout:fixed; }
+  .ops-table th,.ops-table td { vertical-align:top; padding:10px 8px; }
+  .ops-table th:nth-child(1) { width:13%; } .ops-table th:nth-child(2) { width:11%; } .ops-table th:nth-child(3) { width:14%; }
+  .ops-table th:nth-child(4) { width:12%; } .ops-table th:nth-child(5) { width:8%; } .ops-table th:nth-child(6) { width:9%; }
+  .ops-table th:nth-child(7) { width:8%; } .ops-table th:nth-child(8) { width:8%; } .ops-table th:nth-child(9) { width:17%; }
+  .ops-date { display:grid; gap:2px; } .ops-date small { color:#64748b; }
+  .ops-status { display:inline-block; padding:4px 7px; border-radius:4px; background:#edf7f0; color:#18794e; font-size:12px; font-weight:800; text-transform:capitalize; }
+  .ops-status.void { background:#fff0ef; color:#b42318; }
+  .compact-form { display:grid; grid-template-columns:1.2fr 1fr 1fr auto; gap:9px; align-items:end; }
+  @media (max-width:900px) { .ops-grid { grid-template-columns:1fr 1fr; } .compact-form { grid-template-columns:1fr; } }
+</style>
+<div style="display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:16px;">
+  <div><h2 style="margin-bottom:5px;">POS Operations</h2><p class="muted" style="margin:0;">Sessions, bill lookup, returns, exchanges, deposits and drawer controls.</p></div>
+  <a class="button secondary" href="{{ url_for('pos') }}">Back to Billing</a>
+</div>
+
+<div class="ops-grid">
+  <a class="panel ops-card" href="{{ url_for('cash_till') }}"><h3>Session Management</h3><p>Open the cash drawer, input float, count closing cash and print a Z-report.</p></a>
+  <a class="panel ops-card" href="#bill-search"><h3>Bill Utilities</h3><p>Find, reprint, gift print or owner-void a completed transaction.</p></a>
+  <a class="panel ops-card" href="#returns"><h3>Returns & Exchanges</h3><p>Load the original bill, reverse selected items and issue a refund or exchange.</p></a>
+  <a class="panel ops-card" href="#cash-controls"><h3>Customer Advances</h3><p>Collect deposits for custom orders and print advance notes.</p></a>
+</div>
+
+<section id="cash-controls" class="panel">
+  <h3>Customer Deposit / Advance</h3>
+  <div class="grid">
+    <form method="post" action="{{ url_for('customer_advance') }}" class="grid">
+      <input name="phone" placeholder="Existing customer phone" required>
+      <input name="amount" type="number" step="0.01" min="0.01" placeholder="Advance amount" required>
+      <input name="note" placeholder="Custom order / back-order note">
+      <button>Collect Advance</button>
+    </form>
+  </div>
+</section>
+
+<section id="bill-search" class="panel">
+  <h3>Bill Search & Historical Lookup</h3>
+  <form class="compact-form" method="get">
+    <div><label>Invoice / Bill ID</label><input name="bill" value="{{ request.args.get('bill','') }}" placeholder="SALE-..., RET-..., CN-..."></div>
+    <div><label>Customer Phone</label><input name="phone" value="{{ request.args.get('phone','') }}" placeholder="Phone number"></div>
+    <div><label>Date</label><input name="date" type="date" value="{{ request.args.get('date','') }}"></div>
+    <div><label>Exact Amount</label><input name="amount" type="number" step="0.01" value="{{ request.args.get('amount','') }}"></div>
+    <button>Search</button>
+  </form>
+</section>
+
+<section id="returns" class="panel">
+  <h3>Bill Utilities, Returns & Exchanges</h3>
+  <div style="overflow:auto;"><table class="ops-table"><thead><tr><th>Bill</th><th>Date</th><th>Customer</th><th>Salesperson</th><th>Type</th><th>Payment</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    {% for bill in bills %}<tr>
+      <td><strong>{{ bill.bill_number or ('Held #' ~ bill.id) }}</strong></td><td><div class="ops-date">{{ bill.created_at.strftime('%d-%m-%Y') }}<small>{{ bill.created_at.strftime('%H:%M') }}</small></div></td><td><strong>{{ bill.customer.name if bill.customer else 'Walk-in' }}</strong><br><span class="muted">{{ bill.customer.phone if bill.customer else '' }}</span></td><td>{{ bill.salesperson_summary }}</td>
+      <td>{{ bill.transaction_type.replace('_',' ').title() }}</td><td>{{ (bill.payment_method or '-').replace('_',' ').title() }}</td><td><strong>{{ bill.total|inr }}</strong></td><td><span class="ops-status {{ bill.status }}">{{ bill.status }}</span></td>
+      <td><div class="tools">
+        <a class="button secondary" href="{{ url_for('print_bill', transaction_id=bill.id) }}">Reprint</a>
+        <a class="button secondary" href="{{ url_for('print_bill', transaction_id=bill.id, gift=1) }}">Gift Print</a>
+        {% if bill.status == 'completed' and bill.transaction_type == 'sale' %}<a class="button" href="{{ url_for('bill_return', transaction_id=bill.id) }}">Return</a><a class="button" href="{{ url_for('item_exchange', transaction_id=bill.id) }}">Exchange</a>{% endif %}
+        {% if current_user.role in ['owner', 'admin'] and bill.status != 'void' %}<form method="post" action="{{ url_for('void_bill', transaction_id=bill.id) }}"><input type="hidden" name="void_reason" value="Manager void from operations"><input name="manager_pin" type="password" placeholder="Manager PIN" required style="width:105px;padding:6px;"><button class="danger" onclick="return confirm('Void this bill?');">Void</button></form>{% endif %}
+      </div></td>
+    </tr>{% else %}<tr><td colspan="9" class="muted">No transactions match this search.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="panel">
+  <h3>Recent Customer Advances</h3>
+  <table><thead><tr><th>Advance Note</th><th>Date</th><th>Customer</th><th>Collected</th><th>Available Balance</th><th>Note</th><th>Action</th></tr></thead><tbody>{% for advance in advances %}<tr><td>{{ advance.note_number or ('ADV%05d'|format(advance.id)) }}</td><td>{{ advance.created_at.strftime('%d-%m-%Y %H:%M') }}</td><td>{{ advance.customer.name }}<br><span class="muted">{{ advance.customer.phone }}</span></td><td>{{ advance.amount|inr }}</td><td>{{ advance.balance|inr }}</td><td>{{ advance.note or '-' }}</td><td><a class="button secondary" href="{{ url_for('print_advance_note', advance_id=advance.id) }}">Reprint</a></td></tr>{% else %}<tr><td colspan="7" class="muted">No customer advances collected.</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endblock %}

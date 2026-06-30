@@ -1,0 +1,13 @@
+{
+  "id": "/",
+  "name": "Safa Clothing - Retail ERP",
+  "short_name": "Safa ERP",
+  "start_url": "/login",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#edf4fb",
+  "theme_color": "#111827",
+  "icons": [
+    {"src": "/static/images/safa-clothing-logo.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

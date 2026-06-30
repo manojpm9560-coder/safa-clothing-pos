@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Staff Accounts</h2>
+<p class="muted">Create login IDs for new staff or reset an existing staff password.</p>
+
+<div class="grid grid-2">
+  <section class="panel">
+    <h3>Create New Staff ID</h3>
+    <form method="post" class="grid">
+      <input type="hidden" name="action" value="create">
+      <div><label>Staff Username</label><input name="username" required placeholder="e.g. cashier1"></div>
+      <div><label>Temporary Password</label><input name="password" type="password" required minlength="6" placeholder="Minimum 6 characters"></div>
+      <div><label>Access Role</label><select name="role"><option value="cashier">Cashier</option><option value="salesperson">Salesperson</option><option value="admin">Admin</option></select></div>
+      <button type="submit">Create Staff ID</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>Reset Staff Password</h3>
+    <form method="post" class="grid">
+      <input type="hidden" name="action" value="reset">
+      <div><label>Staff ID</label><select name="username" required>{% for member in staff %}<option value="{{ member.username }}">{{ member.username }} ({{ member.role }})</option>{% endfor %}</select></div>
+      <div><label>New Password</label><input name="password" type="password" required minlength="6" placeholder="Minimum 6 characters"></div>
+      <button type="submit">Reset Password</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel">
+  <h3>Active Staff</h3>
+  <div style="overflow:auto;">
+    <table style="min-width:1100px;">
+      <thead>
+        <tr>
+          <th>Staff ID</th>
+          <th>Full Name</th>
+          <th>Employee ID</th>
+          <th>Phone</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Created</th>
+          <th>Manage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in staff %}
+        <tr>
+          <td><strong>{{ member.username }}</strong></td>
+          <td>{{ member.full_name or '-' }}</td>
+          <td>{{ member.employee_id or '-' }}</td>
+          <td>{{ member.phone or '-' }}</td>
+          <td>{{ member.email or '-' }}</td>
+          <td>{{ member.role|title }}</td>
+          <td>{{ member.created_at.strftime('%d %b %Y') }}</td>
+          <td style="white-space:nowrap;">
+            <a class="button secondary" href="{{ url_for('edit_staff', staff_id=member.id) }}">Edit</a>
+            {% if member.id != current_user.id %}
+            <button class="danger" type="button" style="width:auto" onclick="deleteStaff('{{ member.id }}','{{ member.username|e }}')">Delete</button>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8">No staff accounts created yet.</td></tr>
+        {% endfor %}
+  </tbody></table>
+  </div>
+</section>
+
+<form id="deleteStaffForm" method="post" hidden><input name="action" value="delete"><input id="deleteStaffId" name="staff_id"><input id="deleteStaffPassword" name="password" type="password"></form>
+<script>
+function deleteStaff(staffId, username) {
+  if (!confirm(`Delete staff access for ${username}? This will stop login access but keep bill history.`)) return;
+  const password = prompt('Enter your admin password to continue.');
+  if (!password) return;
+  if (!confirm(`Final confirmation: delete access for ${username}?`)) return;
+  document.getElementById('deleteStaffId').value = staffId;
+  document.getElementById('deleteStaffPassword').value = password;
+  document.getElementById('deleteStaffForm').submit();
+}
+</script>
+
+<section class="panel">
+  <h3>Fresh Start Before Cloud Upload</h3>
+  <p class="muted">Deletes all products, customers, vendors, bills, returns, payments, cash sessions, coupons, stock history and advances. Staff login accounts remain.</p>
+  <form id="freshStartForm" method="post" action="{{ url_for('fresh_start') }}" class="row" onsubmit="return confirmFreshStart()">
+    <div><label>Admin Password</label><input name="admin_password" type="password" required placeholder="Enter admin password"></div>
+    <button class="danger" type="submit">Clear Business Data</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h3>Demo Data Reset</h3>
+  <p class="muted">Deletes all current products, customers, vendors, bills, stock history, cash entries, and store sessions. Staff login accounts remain unchanged.</p>
+  <form method="post" action="{{ url_for('reset_demo_data') }}"><button class="danger" type="submit">Reset and Create 1-Year Demo Data</button></form>
+</section>
+<script>
+function confirmFreshStart() {
+  if (!confirm('Fresh Start will delete all business data. Staff logins will remain. Continue?')) return false;
+  return confirm('Final confirmation: are you sure you want to clear products, customers, bills, stock and cash data?');
+}
+</script>
+{% endblock %}

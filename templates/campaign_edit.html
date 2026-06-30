@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Edit Campaign Coupon</h2>
+<section class="panel" style="max-width:720px">
+  <form method="post" class="grid">
+    <label>Campaign Name<input name="title" required value="{{ coupon.title }}"></label>
+    <label>Coupon Code<input name="code" required value="{{ coupon.code }}" style="text-transform:uppercase"></label>
+    <div class="grid grid-2">
+      <label>Discount Type<select name="discount_type"><option value="percent" {% if coupon.discount_type == 'percent' %}selected{% endif %}>Percentage</option><option value="amount" {% if coupon.discount_type == 'amount' %}selected{% endif %}>Flat Amount</option></select></label>
+      <label>Discount Value<input name="discount_value" type="number" min="0.01" step="0.01" value="{{ coupon.discount_value }}" required></label>
+    </div>
+    <label>Minimum Bill Value<input name="minimum_order_value" type="number" min="0" step="0.01" value="{{ coupon.minimum_order_value }}"></label>
+    <div class="grid grid-2">
+      <label>Start Date<input name="start_date" type="date" value="{{ coupon.start_date.isoformat() if coupon.start_date else '' }}"></label>
+      <label>End Date<input name="end_date" type="date" value="{{ coupon.end_date.isoformat() if coupon.end_date else '' }}"></label>
+    </div>
+    <label><input name="is_active" type="checkbox" {% if coupon.is_active %}checked{% endif %} style="width:auto"> Enable this coupon</label>
+    <div class="row"><a class="button secondary" href="{{ url_for('campaigns') }}">Cancel</a><button>Save Changes</button></div>
+  </form>
+</section>
+{% endblock %}

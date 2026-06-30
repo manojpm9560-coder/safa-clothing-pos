@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .feature-board { max-width:1040px; }
+  .feature-group { margin-bottom:16px; }
+  .feature-group-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-bottom:12px; }
+  .feature-group-head h3 { margin:0 0 4px; }
+  .feature-switches { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .feature-switch { display:flex; gap:10px; align-items:center; padding:12px; border:1px solid #d9e2ec; border-radius:8px; background:#fbfdff; color:#1f2937; font-weight:800; }
+  .feature-switch input { width:18px; height:18px; flex:0 0 auto; }
+  .feature-actions { position:sticky; bottom:0; background:#edf4fb; padding:10px 0 0; }
+  @media (max-width:760px){ .feature-switches { grid-template-columns:1fr; } }
+</style>
+
+<div class="feature-board">
+  <h2>Store Features</h2>
+  <p class="muted">Admin can enable or disable software sections from here. Disable only the features the store does not use.</p>
+  <form method="post">
+    {% for group in feature_groups %}
+    <section class="panel feature-group">
+      <div class="feature-group-head">
+        <div>
+          <h3>{{ group.title }}</h3>
+          <div class="muted">{{ group.description }}</div>
+        </div>
+      </div>
+      <div class="feature-switches">
+        {% for key, label, default in group["items"] %}
+        <label class="feature-switch">
+          <input name="{{ key }}" type="checkbox" {% if feature_values[key] %}checked{% endif %}>
+          <span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+    <div class="feature-actions">
+      <button>Save Feature Settings</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

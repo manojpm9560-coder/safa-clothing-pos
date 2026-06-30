@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .exchange-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .product-picker { max-height:350px; overflow:auto; border:1px solid #d7dde5; border-radius:6px; }
+  .product-picker button { width:100%; text-align:left; border:0; border-bottom:1px solid #e5e7eb; border-radius:0; color:#17202a; background:white; }
+  .product-picker button:hover,.product-picker button.selected { background:#eaf4ff; color:#07579d; }
+  .mini-cart { display:grid; gap:8px; }
+  .mini-line { display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid #e5e7eb; padding:8px 0; }
+  @media (max-width:850px){ .exchange-grid { grid-template-columns:1fr; } }
+</style>
+<div style="display:flex;justify-content:space-between;gap:16px;align-items:center;"><div><h2>{{ 'Item Exchange' if mode == 'exchange' else 'Bill Return' }}</h2><p class="muted">Original bill: <strong>{{ original.bill_number }}</strong> | {{ original.customer.name if original.customer else 'Walk-in' }}</p></div><a class="button secondary" href="{{ url_for('operations') }}">Back to Operations</a></div>
+<form method="post" id="returnForm" class="panel" onsubmit="return prepareForm()">
+  <h3>Select Original Items</h3>
+  <table><thead><tr><th>Item</th><th>Purchased</th><th>Return Quantity</th><th>Price</th></tr></thead><tbody>{% for item in original.items %}<tr><td>{{ item.product.display_name }}</td><td>{{ item.quantity }}</td><td><input name="{{ item.id }}" type="number" min="0" max="{{ item.quantity }}" value="0"></td><td>{{ item.unit_price|inr }}</td></tr>{% endfor %}</tbody></table>
+  {% if mode == 'exchange' %}
+  <div class="exchange-grid" style="margin-top:16px;"><div><h3>Select Replacement Items</h3><input id="productFilter" placeholder="Search replacement item" oninput="filterProducts()"><div class="product-picker" id="productPicker">{% for product in products %}<button type="button" data-search="{{ product.display_name }} {{ product.barcode }} {{ product.article_code }}" data-product-id="{{ product.id }}" data-label="{{ product.display_name }}" data-price="{{ product.selling_price }}" data-stock="{{ product.stock_level }}" onclick="selectReplacement(this)">{{ product.display_name }}<br><span class="muted">{{ product.selling_price|inr }} | Stock {{ product.stock_level }}</span></button>{% endfor %}</div></div><div><h3>Replacement Cart</h3><input type="hidden" id="new_cart_json" name="new_cart_json"><div id="newCart" class="mini-cart"><span class="muted">No replacement item selected.</span></div></div></div>
+  {% endif %}
+  <div class="grid grid-2" style="margin-top:16px;"><div><label>{{ 'Exchange Note' if mode == 'exchange' else 'Return Note' }}</label><input name="note" placeholder="Reason or customer note"></div>{% if mode == 'return' %}<div><label>Refund Method</label><select name="refund_method"><option value="refund">Refund</option><option value="cash">Cash</option><option value="credit_note">Credit Note</option></select></div>{% endif %}</div>
+  <button style="margin-top:16px;">{{ 'Complete Exchange' if mode == 'exchange' else 'Complete Return' }}</button>
+</form>
+<script>
+let newCart=[];
+function filterProducts(){const term=document.getElementById('productFilter').value.toLowerCase();document.querySelectorAll('#productPicker button').forEach(x=>x.hidden=!x.dataset.search.toLowerCase().includes(term));}
+function selectReplacement(button){document.querySelectorAll('#productPicker button').forEach(item=>item.classList.remove('selected'));button.classList.add('selected');addProduct(Number(button.dataset.productId),button.dataset.label,Number(button.dataset.price),Number(button.dataset.stock));}
+function addProduct(id,label,price,stock){let row=newCart.find(x=>x.product_id===id);if(row){if(row.quantity<stock)row.quantity++;}else if(stock>0)newCart.push({product_id:id,label,price,stock,quantity:1});renderNewCart();}
+function adjust(id,amount){const row=newCart.find(x=>x.product_id===id);if(!row)return;row.quantity=Math.max(1,Math.min(row.stock,row.quantity+amount));renderNewCart();}
+function removeProduct(id){newCart=newCart.filter(x=>x.product_id!==id);renderNewCart();}
+function renderNewCart(){const node=document.getElementById('newCart');node.innerHTML=newCart.length?newCart.map(x=>`<div class="mini-line"><span>${x.label}<br><small>Rs. ${x.price.toFixed(2)}</small></span><span><button type="button" onclick="adjust(${x.product_id},-1)">-</button> ${x.quantity} <button type="button" onclick="adjust(${x.product_id},1)">+</button><button type="button" class="danger" onclick="removeProduct(${x.product_id})">x</button></span></div>`).join(''):'<span class="muted">No replacement item selected.</span>';document.getElementById('new_cart_json').value=JSON.stringify(newCart.map(x=>({product_id:x.product_id,quantity:x.quantity})));}
+function prepareForm(){if({{ 'true' if mode == 'exchange' else 'false' }}&&!newCart.length){alert('Select a replacement item.');return false;}return true;}
+</script>
+{% endblock %}

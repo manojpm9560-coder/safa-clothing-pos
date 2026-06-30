@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Campaigns & Coupons</h2>
+<div class="grid grid-2">
+  <section class="panel">
+    <h3>Create Campaign Coupon</h3>
+    <form method="post" class="grid">
+      <label>Campaign Name<input name="title" required placeholder="Festival offer"></label>
+      <label>Coupon Code<input name="code" required placeholder="FESTIVE10" style="text-transform:uppercase"></label>
+      <div class="grid grid-2">
+        <label>Discount Type<select name="discount_type"><option value="percent">Percentage</option><option value="amount">Flat Amount</option></select></label>
+        <label>Discount Value<input name="discount_value" type="number" min="0.01" step="0.01" required></label>
+      </div>
+      <label>Minimum Bill Value<input name="minimum_order_value" type="number" min="0" step="0.01" value="0"></label>
+      <div class="grid grid-2">
+        <label>Start Date<input name="start_date" type="date"></label>
+        <label>End Date<input name="end_date" type="date"></label>
+      </div>
+      <button>Create Coupon</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h3>How It Works</h3>
+    <p class="muted">Cashiers enter the coupon code in the POS bill. An enabled campaign applies automatically when its minimum bill value and dates match.</p>
+    <p class="muted">The existing protected price rules still apply to every campaign discount.</p>
+  </section>
+</div>
+<section class="panel">
+  <h3>Campaign List</h3>
+  <table>
+    <thead><tr><th>Campaign</th><th>Coupon</th><th>Offer</th><th>Minimum Bill</th><th>Schedule</th><th>Status</th><th>Manage</th></tr></thead>
+    <tbody>
+      {% for coupon in coupons %}
+      <tr>
+        <td>{{ coupon.title }}</td><td><strong>{{ coupon.code }}</strong></td>
+        <td>{% if coupon.discount_type == 'percent' %}{{ coupon.discount_value }}%{% else %}{{ coupon.discount_value|inr }}{% endif %}</td>
+        <td>{{ coupon.minimum_order_value|inr }}</td>
+        <td>{{ coupon.start_date.strftime('%d-%m-%Y') if coupon.start_date else 'Now' }} to {{ coupon.end_date.strftime('%d-%m-%Y') if coupon.end_date else 'No end date' }}</td>
+        <td><form method="post" action="{{ url_for('toggle_campaign', coupon_id=coupon.id) }}"><label title="Enable or disable this campaign" style="display:flex;align-items:center;gap:8px;font-weight:800;cursor:pointer;"><input type="checkbox" {% if coupon.is_active %}checked{% endif %} onchange="this.form.submit()" style="width:auto"> {{ 'Enabled' if coupon.is_active else 'Disabled' }}</label></form></td>
+        <td style="white-space:nowrap;"><a class="button secondary" href="{{ url_for('edit_campaign', coupon_id=coupon.id) }}">Edit</a></td>
+      </tr>
+      {% else %}<tr><td colspan="7" class="muted">No campaign coupons created.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

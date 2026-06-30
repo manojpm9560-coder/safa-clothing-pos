@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .note-print { max-width:760px; margin:0 auto; background:white; padding:24px; border:1px solid #d7dde5; border-radius:8px; }
+  .note-head { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; border-bottom:2px solid #111827; padding-bottom:14px; margin-bottom:16px; }
+  .note-logo { width:150px; height:82px; object-fit:contain; background:#fff; }
+  .note-title { text-align:right; }
+  .note-title h2 { margin:0; font-size:28px; }
+  .note-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:16px 0; }
+  .note-box { border:1px solid #d7dde5; border-radius:6px; padding:12px; }
+  .note-amount { font-size:28px; font-weight:900; color:#0b4f91; }
+  .note-table { margin-top:14px; }
+  .note-sign { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:38px; font-size:13px; }
+  .sign-line { border-top:1px solid #111827; padding-top:7px; text-align:center; }
+  @media print {
+    header, .no-print, .drawer-toggle, .slide-nav { display:none !important; }
+    main { max-width:none !important; padding:0 !important; }
+    body { background:white !important; }
+    .note-print { border:0; border-radius:0; max-width:none; }
+  }
+</style>
+
+<section class="note-print">
+  <div class="note-head">
+    <div>
+      {% if store.logo %}<img class="note-logo" src="{{ url_for('static', filename=store.logo) }}" alt="{{ store.name }} logo">{% endif %}
+      <h3 style="margin:8px 0 4px;">{{ store.name }}</h3>
+      <div class="muted">{{ store.address }}</div>
+      {% if store.gstin %}<div class="muted">GSTIN: {{ store.gstin }}</div>{% endif %}
+    </div>
+    <div class="note-title">
+      <h2>Advance Note</h2>
+      <strong>{{ advance.note_number or ('ADV%05d'|format(advance.id)) }}</strong><br>
+      <span class="muted">{{ advance.created_at.strftime('%d-%m-%Y %H:%M') }}</span>
+    </div>
+  </div>
+
+  <div class="note-grid">
+    <div class="note-box">
+      <strong>Customer</strong><br>
+      {{ advance.customer.name }}<br>
+      {{ advance.customer.phone }}
+      {% if advance.customer.gst_number %}<br>GST: {{ advance.customer.gst_number }}{% endif %}
+    </div>
+    <div class="note-box">
+      {% set staff = advance.created_by %}
+      <strong>Collected By</strong><br>
+      {{ staff.full_name or staff.username if staff else '-' }}<br>
+      <span class="muted">Session: {{ advance.store_session.id if advance.store_session else '-' }}</span>
+    </div>
+  </div>
+
+  <table class="note-table">
+    <thead><tr><th>Description</th><th>Amount</th><th>Available Balance</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Customer advance received<br><span class="muted">{{ advance.note or '-' }}</span></td>
+        <td><span class="note-amount">{{ advance.amount|inr }}</span></td>
+        <td>{{ advance.balance|inr }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="muted" style="margin-top:16px;">This advance note can be adjusted against the customer's future purchase bill.</p>
+
+  <div class="note-sign">
+    <div class="sign-line">Customer Signature</div>
+    <div class="sign-line">Store Authorized Signature</div>
+  </div>
+</section>
+
+<div class="no-print" style="max-width:760px;margin:14px auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+  <button onclick="window.print()">Print Advance Note</button>
+  <a class="button secondary" href="{{ url_for('operations') }}">Back to Operations</a>
+</div>
+{% endblock %}

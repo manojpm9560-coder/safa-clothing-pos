@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Edit Staff Account</h2>
+<section class="panel" style="max-width:720px">
+  <form method="post" class="grid">
+    <div class="grid grid-2">
+      <label>Staff ID<input name="username" value="{{ staff_member.username }}" required></label>
+      <label>Role<select name="role"><option value="cashier" {% if staff_member.role == 'cashier' %}selected{% endif %}>Cashier</option><option value="salesperson" {% if staff_member.role == 'salesperson' %}selected{% endif %}>Salesperson</option><option value="admin" {% if staff_member.role == 'admin' %}selected{% endif %}>Admin</option></select></label>
+    </div>
+    <div class="grid grid-2">
+      <label>Full Name<input name="full_name" value="{{ staff_member.full_name or '' }}"></label>
+      <label>Employee ID<input name="employee_id" value="{{ staff_member.employee_id or '' }}"></label>
+    </div>
+    <div class="grid grid-2">
+      <label>Phone<input name="phone" value="{{ staff_member.phone or '' }}"></label>
+      <label>Email<input name="email" type="email" value="{{ staff_member.email or '' }}"></label>
+    </div>
+    <div class="row"><a class="button secondary" href="{{ url_for('staff_accounts') }}">Cancel</a><button>Save Staff Changes</button></div>
+  </form>
+</section>
+{% endblock %}

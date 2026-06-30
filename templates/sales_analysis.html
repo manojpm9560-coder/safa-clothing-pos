@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .analysis-top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:16px; }
+  .filter-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; align-items:end; }
+  .analysis-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:16px 0; }
+  .pivot-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+  .pivot-table th { background:#eef5ff; color:#174f89; }
+  .pivot-total { background:#f8fafc; font-weight:800; }
+  @media (max-width:900px){ .filter-grid,.analysis-metrics,.pivot-tools{grid-template-columns:1fr;} .analysis-top{align-items:flex-start;flex-direction:column;} }
+</style>
+<div class="analysis-top"><div><h2 style="margin-bottom:5px;">Sales Analysis</h2><p class="muted" style="margin:0;">Odoo-style sales pivot for daily, category and salesman performance.</p></div><a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a></div>
+
+<section class="panel">
+  <form method="get" class="filter-grid">
+    <div><label>From Date</label><input type="date" name="start_date" value="{{ start_date }}"></div>
+    <div><label>To Date</label><input type="date" name="end_date" value="{{ end_date }}"></div>
+    <div><label>Category</label><select name="category"><option value="">All Categories</option>{% for category in categories %}<option value="{{ category }}" {% if category == selected_category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></div>
+    <div><label>Salesperson</label><select name="salesperson"><option value="">All Salespeople</option>{% for staff in salespeople %}<option value="{{ staff.id }}" {% if staff.id|string == selected_salesperson %}selected{% endif %}>{{ staff.full_name or staff.username }}</option>{% endfor %}</select></div>
+    <button>Apply Filters</button>
+  </form>
+</section>
+
+<div class="analysis-metrics"><section class="panel"><div class="muted">Sales Revenue</div><div class="metric">{{ total_revenue|inr }}</div></section><section class="panel"><div class="muted">Units Sold</div><div class="metric">{{ total_quantity }}</div></section><section class="panel"><div class="muted">Gross Profit</div><div class="metric">{{ total_profit|inr }}</div></section></div>
+
+<section class="panel">
+  <h3>Interactive Pivot Table</h3>
+  <div class="pivot-tools"><div><label>Rows</label><select id="rowField" onchange="renderPivot()"><option value="category">Category</option><option value="salesperson">Salesman</option><option value="date">Day</option></select></div><div><label>Columns</label><select id="columnField" onchange="renderPivot()"><option value="salesperson">Salesman</option><option value="category">Category</option><option value="date">Day</option></select></div><div><label>Measure</label><select id="measure" onchange="renderPivot()"><option value="revenue">Sales Revenue</option><option value="quantity">Quantity Sold</option><option value="profit">Gross Profit</option></select></div></div>
+  <div style="overflow:auto;"><table class="pivot-table" id="pivotTable"></table></div>
+</section>
+
+<section class="panel"><h3>Day-wise Sales Summary</h3><table><thead><tr><th>Date</th><th>Units</th><th>Revenue</th><th>Profit</th></tr></thead><tbody>{% for row in daily_rows %}<tr><td>{{ row.date }}</td><td>{{ row.quantity }}</td><td>{{ row.revenue|inr }}</td><td>{{ row.profit|inr }}</td></tr>{% else %}<tr><td colspan="4" class="muted">No completed sales in this period.</td></tr>{% endfor %}</tbody></table></section>
+<script>
+const records={{ records|tojson }};
+function money(n){return 'Rs. '+Number(n||0).toFixed(2);}
+function value(n, measure){return measure==='quantity'?Number(n||0):money(n);}
+function renderPivot(){
+  const rowField=document.getElementById('rowField').value, colField=document.getElementById('columnField').value, measure=document.getElementById('measure').value;
+  if(rowField===colField){document.getElementById('pivotTable').innerHTML='<tbody><tr><td class="muted">Choose different row and column fields.</td></tr></tbody>';return;}
+  const rows=[...new Set(records.map(x=>x[rowField]))].sort(), cols=[...new Set(records.map(x=>x[colField]))].sort();
+  const cells={}, rowTotals={}, colTotals={}; let grand=0;
+  records.forEach(x=>{const key=x[rowField]+'||'+x[colField], amount=Number(x[measure]||0);cells[key]=(cells[key]||0)+amount;rowTotals[x[rowField]]=(rowTotals[x[rowField]]||0)+amount;colTotals[x[colField]]=(colTotals[x[colField]]||0)+amount;grand+=amount;});
+  let html='<thead><tr><th>'+rowField.replace(/^./,c=>c.toUpperCase())+'</th>'+cols.map(c=>'<th>'+c+'</th>').join('')+'<th>Total</th></tr></thead><tbody>';
+  html+=rows.map(r=>'<tr><th>'+r+'</th>'+cols.map(c=>'<td>'+value(cells[r+'||'+c]||0,measure)+'</td>').join('')+'<td class="pivot-total">'+value(rowTotals[r],measure)+'</td></tr>').join('');
+  html+='<tr class="pivot-total"><th>Total</th>'+cols.map(c=>'<td>'+value(colTotals[c],measure)+'</td>').join('')+'<td>'+value(grand,measure)+'</td></tr></tbody>';
+  document.getElementById('pivotTable').innerHTML=html;
+}
+renderPivot();
+</script>
+{% endblock %}

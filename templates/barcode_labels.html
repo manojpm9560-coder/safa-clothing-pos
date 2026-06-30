@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .label-tools { max-width:980px; margin:0 auto 16px; }
+  .labels-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(245px, 1fr)); gap:16px; max-width:980px; margin:0 auto; }
+  .garment-label { width:232px; min-height:438px; background:#fff; color:#111; border:1px dashed #94a3b8; border-radius:4px; padding:10px 11px; font-family:Arial, sans-serif; box-shadow:0 2px 8px rgba(15,23,42,.08); }
+  .label-logo-wrap { display:flex; justify-content:center; align-items:center; height:42px; margin-bottom:4px; }
+  .label-logo { max-width:118px; max-height:38px; object-fit:contain; }
+  .label-store { text-align:center; font-size:9px; line-height:1.15; font-weight:800; text-transform:uppercase; letter-spacing:.3px; margin-bottom:4px; }
+  .barcode-svg { width:100%; height:55px; display:block; }
+  .barcode-digits { text-align:center; letter-spacing:1.1px; font-family:Arial, sans-serif; font-size:12px; font-weight:900; margin:2px 0 6px; }
+  .tag-row { display:grid; grid-template-columns:82px 1fr; gap:6px; font-size:11px; line-height:1.15; margin:3px 0; }
+  .tag-row span:first-child { color:#333; }
+  .tag-row strong { font-size:12px; letter-spacing:.15px; }
+  .mrp-caption { margin-top:8px; font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.2px; }
+  .tag-price { margin:1px 0 2px; font-size:30px; line-height:1; font-weight:900; letter-spacing:-.5px; }
+  .tax-line { font-size:12px; font-weight:900; margin-bottom:6px; }
+  .tag-section { margin-top:5px; font-size:9px; line-height:1.18; }
+  .tag-section strong { display:block; font-size:9px; margin-bottom:1px; text-transform:uppercase; }
+  .complaints { border-top:1px solid #ddd; padding-top:5px; }
+  @media print {
+    @page { size: 58mm 95mm; margin:2mm; }
+    header, .no-print, .drawer-toggle, .slide-nav { display:none !important; }
+    main { padding:0 !important; max-width:none !important; }
+    body { background:white !important; }
+    .labels-grid { display:grid; grid-template-columns:1fr; gap:0; max-width:none; margin:0; }
+    .garment-label { width:54mm; min-height:88mm; border:0; box-shadow:none; break-inside:avoid; page-break-inside:avoid; padding:2mm; }
+  }
+</style>
+
+<section class="panel label-tools no-print">
+  <h2>Garment Barcode / MRP Label</h2>
+  <form method="get" class="row">
+    <input type="hidden" name="product_id" value="{{ product.id if product else '' }}">
+    <div><label>Number of Labels</label><input name="quantity" type="number" min="1" max="100" value="{{ quantity }}"></div>
+    <button type="submit">Update Labels</button>
+    <button type="button" class="secondary" onclick="window.print()">Print Labels</button>
+  </form>
+  <p class="muted">Print from Inventory row. Barcode uses the Safa Clothing series like SC552236.</p>
+</section>
+
+{% if product %}
+<div class="labels-grid">
+  {% for _ in range(quantity) %}
+  <article class="garment-label">
+    <div class="label-logo-wrap">
+      <img class="label-logo" src="{{ url_for('static', filename=store.logo) }}" alt="{{ store.name }} logo">
+    </div>
+    <div class="label-store">{{ store.name }}</div>
+    <svg class="barcode-svg" data-barcode="{{ product.barcode or product.id }}" aria-label="Barcode {{ product.barcode }}"></svg>
+    <div class="barcode-digits">{{ product.barcode or product.id }}</div>
+
+    <div class="tag-row"><span>Style</span><strong>{{ product.article_code }}</strong></div>
+    <div class="tag-row"><span>Barcode</span><strong>{{ product.barcode or product.id }}</strong></div>
+    <div class="tag-row"><span>Size</span><strong>{{ product.size }}</strong></div>
+    <div class="tag-row"><span>Color</span><strong>{{ product.color }}</strong></div>
+    <div class="tag-row"><span>Product</span><strong>{{ product.name }}</strong></div>
+    <div class="tag-row"><span>HSN / GST</span><strong>{{ product.hsn_code or '-' }} / {{ product.gst_rate }}%</strong></div>
+    <div class="tag-row"><span>Net Quantity</span><strong>1 N</strong></div>
+
+    <div class="mrp-caption">MRP</div>
+    <div class="tag-price">{{ product.selling_price|mrp_label }}</div>
+    <div class="tax-line">Inclusive of all Taxes</div>
+
+    <div class="tag-section">
+      <strong>Retailer Details:</strong>
+      {{ store.name }}, {{ store.address }}
+      {% if store.gstin %}<br>GSTIN: {{ store.gstin }}{% endif %}
+    </div>
+    <div class="tag-section complaints">
+      <strong>For Customer Complaints:</strong>
+      {{ store.name }}, {{ store.location }}
+      <br>Phone: {{ store.phone or '+91 70192 10559' }}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="panel"><p class="muted">Open this page from a product row in Inventory to print its barcode labels.</p></section>
+{% endif %}
+
+<script>
+  const code39 = {
+    '0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw',
+    '5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn',
+    'A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn',
+    'F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn',
+    'K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn',
+    'P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn',
+    'U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn',
+    'Z':'nwwnwnnnn','-':'nwnnnnwnw','.':'wwnnnnwnn',' ':'nwwnnnwnn','*':'nwnnwnwnn'
+  };
+  function drawBarcode(svg, rawValue) {
+    const value = String(rawValue).toUpperCase().replace(/[^0-9A-Z -.]/g, '') || '0';
+    const encoded = `*${value}*`;
+    const units = [];
+    encoded.split('').forEach((character) => {
+      const pattern = code39[character] || code39['0'];
+      [...pattern].forEach((width, index) => units.push({ bar:index % 2 === 0, width:width === 'w' ? 3 : 1 }));
+      units.push({ bar:false, width:1 });
+    });
+    const total = units.reduce((sum, unit) => sum + unit.width, 0);
+    let x = 0;
+    const rects = units.filter((unit) => {
+      unit.x = x;
+      x += unit.width;
+      return unit.bar;
+    }).map((unit) => `<rect x="${unit.x}" y="0" width="${unit.width}" height="58" fill="#000"/>`).join('');
+    svg.setAttribute('viewBox', `0 0 ${total} 58`);
+    svg.innerHTML = rects;
+  }
+  document.querySelectorAll('.barcode-svg').forEach((svg) => drawBarcode(svg, svg.dataset.barcode));
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel" style="max-width:520px;margin:30px auto;">
+  <h2>Switch Account</h2>
+  <p class="muted">Choose the staff account, enter that staff password, and continue without returning to the login screen.</p>
+  <form method="post" class="grid">
+    <div><label>Staff Account</label><select name="username" required>{% for user in staff %}<option value="{{ user.username }}">{{ user.full_name or user.username }} ({{ user.role }})</option>{% endfor %}</select></div>
+    <div><label>Staff Password</label><input type="password" name="password" required autofocus></div>
+    <button>Switch Account</button>
+  </form>
+</section>
+{% endblock %}

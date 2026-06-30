@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .refund-shell { max-width:900px; margin:0 auto; }
+  .refund-head { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:16px; }
+  .refund-total { font-size:22px; font-weight:900; text-align:right; }
+  .qty-input { width:90px; }
+</style>
+<div class="refund-shell">
+  <div class="refund-head"><div><h2 style="margin-bottom:5px;">Refund Bill</h2><p class="muted" style="margin:0;">Find the original sale bill, select returned items, and create a refund receipt.</p></div><a class="button secondary" href="{{ url_for('pos') }}">Back to POS</a></div>
+  <section class="panel"><form method="get" class="row"><div><label>Original bill, barcode, product, customer or phone</label><input name="bill" value="{{ lookup }}" autofocus placeholder="Scan barcode or search bill / customer"></div><button>Find Bill</button></form></section>
+  {% if bill %}
+  <form method="post" action="{{ url_for('complete_pos_refund', transaction_id=bill.id) }}" class="panel">
+    <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;"><div><h3>Original Bill: {{ bill.bill_number }}</h3><div>{{ bill.customer.name if bill.customer else 'Walk-in Customer' }} | {{ bill.customer.phone if bill.customer else '-' }}</div><div class="muted">{{ bill.created_at.strftime('%d-%m-%Y %H:%M') }}</div></div><div class="refund-total">Original Total<br>{{ bill.total|inr }}</div></div>
+    <table style="margin-top:16px;"><thead><tr><th>Item</th><th>Sold Qty</th><th>Return Qty</th><th>Price</th></tr></thead><tbody>{% for item in bill.items %}<tr><td>{{ item.product.display_name }}</td><td>{{ item.quantity }}</td><td><input class="qty-input" name="{{ item.id }}" type="number" min="0" max="{{ item.quantity }}" value="0"></td><td>{{ item.unit_price|inr }}</td></tr>{% endfor %}</tbody></table>
+    <div class="grid grid-2" style="margin-top:16px;"><div><label>Refund Method</label><select name="refund_method"><option value="refund">Refund Token</option><option value="cash">Cash</option><option value="credit_note">Credit Note</option></select></div><div><label>Refund Note</label><input name="note" placeholder="Reason for refund"></div></div>
+    <button style="margin-top:16px;">Complete Refund</button>
+  </form>
+  {% elif lookup and matches %}
+  <section class="panel"><h3>Matching Sale Bills</h3><table><thead><tr><th>Bill</th><th>Date</th><th>Customer</th><th>Total</th><th></th></tr></thead><tbody>{% for match in matches %}<tr><td>{{ match.bill_number }}</td><td>{{ match.created_at.strftime('%d-%m-%Y') }}</td><td>{{ match.customer.name if match.customer else 'Walk-in' }}<br><span class="muted">{{ match.customer.phone if match.customer else '' }}</span></td><td>{{ match.total|inr }}</td><td><a class="button" href="{{ url_for('pos_refund', bill=match.bill_number) }}">Select</a></td></tr>{% endfor %}</tbody></table></section>
+  {% elif lookup %}<section class="panel"><p class="muted">No completed sale bill was found.</p></section>{% endif %}
+</div>
+{% endblock %}

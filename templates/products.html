@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .stock-table-wrap { width:100%; overflow-x:auto; }
+  .stock-table { min-width:1520px; table-layout:fixed; }
+  .stock-table th,.stock-table td { word-break:break-word; }
+  .stock-table th:nth-child(1),.stock-table td:nth-child(1) { width:96px; }
+  .stock-table th:nth-child(2),.stock-table td:nth-child(2) { width:112px; }
+  .stock-table th:nth-child(3),.stock-table td:nth-child(3) { width:140px; }
+  .stock-table th:nth-child(4),.stock-table td:nth-child(4) { width:90px; }
+  .stock-table th:nth-child(5),.stock-table td:nth-child(5) { width:64px; }
+  .stock-table th:nth-child(6),.stock-table td:nth-child(6) { width:86px; }
+  .stock-table th:nth-child(7),.stock-table td:nth-child(7) { width:86px; }
+  .stock-table th:nth-child(8),.stock-table td:nth-child(8) { width:80px; }
+  .stock-table th:nth-child(9),.stock-table td:nth-child(9) { width:120px; }
+  .stock-table th:nth-child(10),.stock-table td:nth-child(10) { width:142px; }
+  .stock-table th:nth-child(15),.stock-table td:nth-child(15) { width:72px; }
+  .stock-table th:nth-child(16),.stock-table td:nth-child(16),
+  .stock-table th:nth-child(17),.stock-table td:nth-child(17) { width:88px; }
+  .stock-table .thumb { display:block; width:64px; height:64px; object-fit:cover; background:#f3f6fa; }
+</style>
+<h2>Inventory / Fashion Matrix</h2>
+<div class="grid grid-2">
+  <section class="panel">
+    <h3>Add New Product</h3>
+    <form method="post" enctype="multipart/form-data" class="grid">
+      <div class="row"><div><label>Name</label><input name="name" required></div><div><label>Article Code</label><input name="article_code" required></div></div>
+      <div class="row"><div><label>Size</label><select name="size" required><option value="">Select Size</option>{% for option in size_options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}</select></div><div><label>Color</label><select name="color" required><option value="">Select Color</option>{% for option in color_options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}</select></div></div>
+      <div><label>Category</label><select name="category" required><option value="">Select Category</option>{% for option in category_options %}<option value="{{ option }}" {% if option == 'General' %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+      <div class="row"><div><label>Cost Price</label><input name="cost_price" type="number" step="0.01" required></div><div><label>MRP / Selling Price</label><input name="selling_price" type="number" step="0.01" required></div></div>
+      <div class="row"><div><label>Stock</label><input name="stock_level" type="number" required></div><div><label>Low Stock Level</label><input name="low_stock_level" type="number" value="5"></div></div>
+      <div class="row"><div><label>GST %</label><input name="gst_rate" type="number" step="0.01" value="5"></div><div><label>HSN Code</label><input name="hsn_code"></div></div>
+      <div class="row"><div><label>Barcode</label><div class="inline-input"><input id="barcodeInput" name="barcode" placeholder="Auto starts from SC552236"><button type="button" class="secondary" onclick="generateBarcode()">Generate</button></div></div><div><label>Product Image Upload</label><input name="product_image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div></div>
+      <div><label>Image URL / Path (optional)</label><input name="image_url" placeholder="Use only if image is already online"></div>
+      <div><label>Vendor</label><select name="vendor_id"><option value="">No Vendor</option>{% for v in vendors %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}</select></div>
+      <button type="submit">Save Product</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h3>Search / Scan</h3>
+    <form method="get" class="row"><div><label>SKU, barcode, name, article</label><input name="q" value="{{ query }}"></div><button>Search</button></form>
+    <h3 style="margin-top:20px;">Inventory Bulk Upload</h3>
+    <form method="post" action="{{ url_for('import_products') }}" enctype="multipart/form-data" class="grid">
+      <input type="file" name="file" accept=".csv" required>
+      <button type="submit">Upload Inventory File</button>
+    </form>
+    <p><a class="button secondary" href="{{ url_for('export_data', kind='products') }}">Download Inventory Data</a></p>
+  </section>
+</div>
+<section class="panel">
+  <h3>Stock List</h3>
+  <div class="stock-table-wrap"><table class="stock-table"><thead><tr><th>Image</th><th>SKU Code</th><th>Item</th><th>Article</th><th>Size</th><th>Colour</th><th>HSN</th><th>GST</th><th>Category</th><th>Vendor</th><th>Cost</th><th>MRP</th><th>Margin</th><th>Margin %</th><th>Stock</th><th>Label</th><th>Manage</th></tr></thead><tbody>
+    {% for p in products %}
+    <tr>
+      <td>{% if p.image_url %}<img class="thumb" src="{{ product_image_src(p.image_url) }}">{% else %}-{% endif %}</td>
+      <td><strong>{{ p.barcode or '-' }}</strong></td><td>{{ p.name }}</td><td>{{ p.article_code }}</td><td>{{ p.size }}</td><td>{{ p.color }}</td><td>{{ p.hsn_code or '-' }}</td><td>{{ p.gst_rate }}%</td><td>{{ p.category }}</td>
+      <td>{{ p.vendor.name if p.vendor else '-' }}</td><td>{{ p.cost_price|inr }}</td><td>{{ p.selling_price|inr }}</td><td>{{ p.margin_amount|inr }}</td><td>{{ p.margin_percent }}%</td><td>{{ p.stock_level }}</td><td><a class="button secondary" href="{{ url_for('barcode_labels', product_id=p.id) }}">Print</a></td><td>{% if current_user.role in ['owner', 'admin'] %}<a class="button" href="{{ url_for('edit_product', product_id=p.id) }}">Edit</a>{% else %}-{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="17" class="muted">No products.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<script>
+async function generateBarcode() {
+  const input = document.getElementById('barcodeInput');
+  const response = await fetch('{{ url_for("api_next_barcode") }}');
+  if (!response.ok) {
+    alert('Only admin can generate barcode.');
+    return;
+  }
+  const data = await response.json();
+  input.value = data.barcode || '';
+}
+</script>
+{% endblock %}

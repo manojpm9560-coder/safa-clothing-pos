@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Inventory History</h2>
+<section class="panel">
+  <form method="get" class="row"><div><label>Barcode, product, bill, customer or phone</label><input name="q" value="{{ search }}" placeholder="Scan barcode or search customer / bill"></div><div><label>Filter Product</label><select name="product_id"><option value="">All</option>{% for p in products %}<option value="{{ p.id }}" {% if selected_product_id == p.id|string %}selected{% endif %}>{{ p.display_name }}</option>{% endfor %}</select></div><button>Search</button></form>
+</section>
+<section class="panel">
+  <table><thead><tr><th>Date & Time</th><th>Product</th><th>Barcode</th><th>Type</th><th>Qty</th><th>Bill</th><th>Customer</th><th>Sold / Returned By</th><th>Note</th></tr></thead><tbody>
+    {% for m in movements %}{% set bill = bill_details.get(m.reference) %}{% set staff = movement_staff.get((m.reference, m.product_id)) %}<tr><td>{{ m.created_at.strftime('%d-%m-%Y %H:%M') }}</td><td>{{ m.product.display_name }}</td><td>{{ m.product.barcode or '-' }}</td><td>{{ m.movement_type.replace('_',' ').title() }}</td><td>{{ m.quantity }}</td><td>{{ m.reference or '-' }}</td><td>{% if bill and bill.customer %}{{ bill.customer.name }}<br><span class="muted">{{ bill.customer.phone }}</span>{% else %}-{% endif %}</td><td>{% if staff %}{{ staff.full_name or staff.username }}{% elif bill and bill.salesperson %}{{ bill.salesperson.full_name or bill.salesperson.username }}{% elif bill and bill.cashier %}{{ bill.cashier.username }}{% else %}-{% endif %}</td><td>{{ m.note or (bill.operational_note if bill else '-') or '-' }}</td></tr>{% else %}<tr><td colspan="9" class="muted">No stock movement.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

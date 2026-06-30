@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Customers</h2>
+<div class="grid grid-2">
+  <section class="panel">
+    <h3>Add New Customer</h3>
+    <form method="post" class="grid">
+      <h4>Core Identification</h4>
+      <div class="row"><div><label>Customer Name</label><input name="name" required placeholder="First and last name"></div><div><label>Mobile Number</label><input name="phone" required placeholder="Unique mobile number"></div></div>
+      <h4>B2B / Tax Billing</h4>
+      <div class="row"><div><label>Company / Organization</label><input name="company_name"></div><div><label>GSTIN</label><input name="gst_number"></div></div>
+      <div class="row"><div><label>PAN</label><input name="pan_number"></div><div><label>Credit Balance</label><input name="credit_balance" type="number" step="0.01" value="0"></div></div>
+      <h4>Address & GST Routing</h4>
+      <div class="row">
+        <div><label>Country Code</label><input id="customerCountryCode" name="country_code" value="+91" list="countryCodeOptions" oninput="syncCountryFromCode(this, document.getElementById('customerCountryName'))"></div>
+        <div><label>Country</label><input id="customerCountryName" name="country_name" value="India" list="countryOptions" oninput="syncCountryFromName(this, document.getElementById('customerCountryCode'))" placeholder="Search country or code"></div>
+      </div>
+      <div class="row"><div><label>State</label><input name="state" placeholder="Karnataka"></div><div><label>City</label><input name="city" placeholder="Bangalore"></div></div>
+      <div class="row"><div><label>Pin Code / Zip Code</label><input name="pin_code"></div><div><label>Street Address / Door Number</label><input name="address"></div></div>
+      <h4>Marketing & Profile</h4>
+      <div class="row"><div><label>Email ID</label><input name="email" type="email"></div><div><label>Gender</label><select name="gender"><option></option><option>Male</option><option>Female</option><option>Other</option></select></div></div>
+      <div class="row"><div><label>Date of Birth</label><input name="date_of_birth" type="date"></div><div><label>Anniversary Date</label><input name="anniversary_date" type="date"></div></div>
+      <div class="row"><div><label>Religion</label><input name="religion"></div></div>
+      <button>Register Customer</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h3>Customer Search</h3>
+    <form method="get" class="row"><div><label>Name, mobile, GSTIN, PAN, company, PIN</label><input name="q" value="{{ query }}"></div><button>Search</button></form>
+    <h3 style="margin-top:20px;">Customer Bulk Upload</h3>
+    <form method="post" action="{{ url_for('import_customers') }}" enctype="multipart/form-data" class="grid">
+      <input type="file" name="file" accept=".csv" required>
+      <button type="submit">Upload Customer File</button>
+    </form>
+    <p><a class="button secondary" href="{{ url_for('export_data', kind='customers') }}">Download Customer Data</a></p>
+  </section>
+</div>
+<section class="panel">
+  <table><thead><tr><th>Customer ID</th><th>Name / Company</th><th>Mobile</th><th>GST / PAN</th><th>Location</th><th>DOB / Anniversary</th><th>Customer Credit</th><th>Debit Note</th><th>Cashback</th><th>History</th><th>Manage</th></tr></thead><tbody>
+    {% for c in customers %}<tr><td>{{ c.customer_code }}</td><td><strong>{{ c.name }}</strong>{% if c.company_name %}<br><span class="muted">{{ c.company_name }}</span>{% endif %}</td><td>{{ c.country_code }} {{ c.phone }}{% if c.email %}<br><span class="muted">{{ c.email }}</span>{% endif %}</td><td>GST: {{ c.gst_number or '-' }}<br><span class="muted">PAN: {{ c.pan_number or '-' }}</span></td><td>{{ c.city or '-' }}, {{ c.state or '-' }}<br><span class="muted">{{ c.pin_code or '-' }} / {{ c.country_name or '-' }}</span></td><td>{{ c.date_of_birth.strftime('%d-%m-%Y') if c.date_of_birth else '-' }}<br><span class="muted">{{ c.anniversary_date.strftime('%d-%m-%Y') if c.anniversary_date else '-' }}</span></td><td>{{ customer_credits[c.id]|inr }}</td><td>{{ note_balances[c.id].debit_note|inr }}</td><td>{{ c.loyalty_balance|inr }}</td><td><a href="{{ url_for('customer_history', customer_id=c.id) }}">View</a></td><td>{% if current_user.role in ['owner', 'admin'] %}<div style="display:flex;gap:6px;align-items:center;"><a class="button" href="{{ url_for('edit_customer', customer_id=c.id) }}">Edit</a>{% if not transaction_counts[c.id] and c.phone != '0000000000' %}<form method="post" action="{{ url_for('delete_customer', customer_id=c.id) }}" onsubmit="return confirm('Delete this customer? This cannot be undone.');"><button class="danger" style="width:auto;padding:8px 10px;">Delete</button></form>{% endif %}</div>{% else %}-{% endif %}</td></tr>{% else %}<tr><td colspan="11" class="muted">No customers.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}
